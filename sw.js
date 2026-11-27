@@ -1,0 +1,6 @@
+const CACHE='axiom-v2-shell-1';
+const CORE=['./index.html','./config.js','./cloud.js','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
+const SDK='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js';
+self.addEventListener('install',event=>event.waitUntil((async()=>{const cache=await caches.open(CACHE);await cache.addAll(CORE);try{await cache.add(SDK)}catch{}await self.skipWaiting()})()));
+self.addEventListener('activate',event=>event.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith('axiom-v2-shell-')&&k!==CACHE)await caches.delete(k);await self.clients.claim()})()));
+self.addEventListener('fetch',event=>{const req=event.request;if(req.method!=='GET')return;const u=new URL(req.url);const core=CORE.map(p=>new URL(p,self.registration.scope).href);if(req.mode==='navigate'&&u.origin===self.location.origin&&u.href.startsWith(self.registration.scope)){event.respondWith((async()=>{try{return await fetch(req)}catch{return (await caches.match(new URL('./index.html',self.registration.scope).href))||Response.error()}})());return}if(!core.includes(u.href)&&u.href!==SDK)return;event.respondWith((async()=>{const c=await caches.open(CACHE);try{const res=await fetch(req);if(res.ok||res.type==='opaque')await c.put(req,res.clone());return res}catch{return (await c.match(req))||Response.error()}})())});
